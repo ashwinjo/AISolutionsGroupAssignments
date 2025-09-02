@@ -84,13 +84,27 @@ AISolutionsGroupAssignments/
 
 ## 🚀 Quick Start
 
-### ⚡ **Super Quick Start (3 steps)**
+### ⚡ **Super Quick Start with Docker (2 steps)**
+
+1. **Get OpenAI API Key**: Visit https://platform.openai.com/api-keys
+2. **Run with Docker**: 
+   ```bash
+   ./docker-build.sh
+   ./docker-run.sh sk-your-openai-api-key-here
+   ```
+
+That's it! Access the app at http://localhost:8501
+
+### 🖥️ **Local Development Quick Start (3 steps)**
 
 1. **Get OpenAI API Key**: Visit https://platform.openai.com/api-keys
 2. **Set up environment**: `cp env_template.txt .env` and add your API key
 3. **Run system**: `./start_system.sh` (macOS/Linux) or `start_system.bat` (Windows)
 
 That's it! The system will handle everything else automatically.
+
+### 🔒 **Security Note**
+**⚠️ IMPORTANT**: Never commit your `.env` file or API keys to git! The `.env` file is already in `.gitignore` to prevent accidents. See [SECURITY.md](SECURITY.md) for detailed security guidelines.
 
 ### Prerequisites
 
@@ -157,6 +171,71 @@ docker-compose up -d
 - ✅ Consistent environment across systems
 - ✅ Easy deployment and scaling
 - ✅ Automatic health checks and restarts
+
+**Detailed Docker Instructions:**
+
+**Step 1: Build the Docker Image**
+```bash
+# Using the build script (recommended)
+./docker-build.sh
+
+# Or manually
+docker build -t llm-response-evaluator:latest .
+```
+
+**Step 2: Run the Container**
+```bash
+# Using the run script (recommended)
+./docker-run.sh sk-your-openai-api-key-here
+
+# Or manually with docker run
+docker run -d \
+  --name llm-response-evaluator \
+  -p 8000:8000 \
+  -p 8501:8501 \
+  -e OPENAI_API_KEY="sk-your-openai-api-key-here" \
+  --restart unless-stopped \
+  llm-response-evaluator:latest
+
+# Or using docker-compose (recommended for production)
+./docker-compose-run.sh sk-your-openai-api-key-here
+
+# Or manually with docker-compose
+export OPENAI_API_KEY="sk-your-openai-api-key-here"
+docker-compose up -d
+```
+
+**Step 3: Access the Application**
+Once the container is running, access:
+- **Frontend Application**: http://localhost:8501
+- **Backend API**: http://localhost:8000
+- **API Documentation**: http://localhost:8000/docs
+
+**Docker Management Commands:**
+```bash
+# View container logs
+docker logs -f llm-response-evaluator
+
+# Stop the container
+docker stop llm-response-evaluator
+
+# Start the container
+docker start llm-response-evaluator
+
+# Restart the container
+docker restart llm-response-evaluator
+
+# Remove the container
+docker rm llm-response-evaluator
+
+# View running containers
+docker ps
+
+# For docker-compose
+docker-compose logs -f    # View logs
+docker-compose down       # Stop and remove
+docker-compose restart    # Restart services
+```
 
 #### Method 2: Local Development (One-Click Startup)
 
@@ -341,10 +420,49 @@ To add new evaluation dimensions:
    - Consider upgrading your OpenAI plan for higher limits
 
 6. **Docker Issues**:
-   - Ensure Docker is running: `docker --version`
-   - Check container logs: `docker logs llm-response-evaluator`
-   - Restart container: `docker restart llm-response-evaluator`
-   - Rebuild image: `./docker-build.sh`
+   - **Docker not running**: `docker --version` to check installation
+   - **Container won't start**: Check logs with `docker logs llm-response-evaluator`
+   - **Port conflicts**: Use different ports: `docker run -p 8001:8000 -p 8502:8501 ...`
+   - **API key not working**: Verify with `docker exec llm-response-evaluator env | grep OPENAI`
+   - **Image build fails**: Clean Docker cache: `docker system prune -a`
+   - **Container stops unexpectedly**: Check health: `docker inspect llm-response-evaluator`
+
+### Docker-Specific Troubleshooting
+
+**Problem: Container exits immediately**
+```bash
+# Check what happened
+docker logs llm-response-evaluator
+
+# Common cause: Missing API key
+docker run -e OPENAI_API_KEY="your-key" llm-response-evaluator:latest
+```
+
+**Problem: Cannot connect to application**
+```bash
+# Check if container is running
+docker ps
+
+# Check port mapping
+docker port llm-response-evaluator
+
+# Test backend directly
+curl http://localhost:8000/health
+```
+
+**Problem: Build fails with "no space left on device"**
+```bash
+# Clean up Docker resources
+docker system prune -a
+docker volume prune
+```
+
+**Problem: Permission denied errors**
+```bash
+# On Linux, you might need to add user to docker group
+sudo usermod -aG docker $USER
+# Then logout and login again
+```
 
 ### Debug Mode
 
