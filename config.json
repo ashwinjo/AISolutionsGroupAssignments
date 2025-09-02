@@ -1,0 +1,30 @@
+{
+  "api": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "reload": true,
+    "log_level": "info"
+  },
+  "frontend": {
+    "backend_url": "http://localhost:8000",
+    "page_title": "Keysight AI Solutions Group - Homework 1",
+    "page_icon": "🤖"
+  },
+  "evaluation": {
+    "scoring_range": {
+      "min": 1,
+      "max": 5
+    },
+    "categories": [
+      "Clarity of Response",
+      "Relevance",
+      "Depth & Detail",
+      "Tone Fit",
+      "Accuracy",
+      "Creativity / Variety",
+      "Conciseness",
+      "Formatting & Structure",
+      "Consistency Across Runs"
+    ]
+  }
+}

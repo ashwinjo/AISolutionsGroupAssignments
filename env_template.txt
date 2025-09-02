@@ -1,0 +1,8 @@
+# Copy this file to .env in the root directory and backend directory
+# Then add your actual OpenAI API key
+
+# OpenAI API Configuration
+OPENAI_API_KEY=your_openai_api_key_here
+
+# Optional: You can also set other OpenAI parameters
+# OPENAI_ORG_ID=your_org_id_here
