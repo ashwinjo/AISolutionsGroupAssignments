@@ -53,60 +53,83 @@ class LLMResponseEvaluator:
         
         # Define the evaluation prompt template
         self.evaluation_prompt = """
-You are an expert prompt engineering evaluator who helps users write better prompts and evaluates both prompt quality and response quality.
+You are a STRICT prompt engineering evaluator. Your job is to identify poor prompting practices and give LOW scores to prompts that don't follow established best practices.
 
-Analyze the USER'S PROMPT and the LLM'S RESPONSE based on good prompting frameworks and response quality.
+CORE METRICS FOR HIGH-QUALITY PROMPTS:
 
-Good Prompting Framework Elements:
-* Role Assignment to LLM
-* Explicit Instructions  
-* Contextual Information
-* Examples
-* Expected Output Format
-* Clear Constraints
-* Specific Instructions
+1. **Role Assignment / Persona**: Clearly define who the LLM should "be" (e.g. "act as a professional editor" or "pretend you're a math tutor"). This sets tone, style, and expertise from the outset.
 
-Each category gets:
-- A score (1–5)
-- A short reason (1–2 sentences)
-- What can be improved (1 sentence)
+2. **Instruction Clarity & Positioning**: Start with explicit instructions, ideally placed at the beginning. Separators like ### or triple quotes help distinguish instructions from context.
 
-Categories:
-1. **Prompt Clarity & Instructions** - How clear and specific are the instructions in the user's prompt?
-2. **Role & Context Definition** - Does the prompt establish clear role/context for the LLM?
-3. **Task Specification** - How well does the prompt define what needs to be accomplished?
-4. **Output Format Guidance** - Does the prompt specify desired output format/structure?
-5. **Constraint & Boundary Setting** - Are limitations and boundaries clearly defined?
-6. **Response Quality** - How well does the LLM response fulfill the prompt requirements?
-7. **Response Completeness** - Does the response address all aspects of the prompt?
-8. **Response Accuracy** - Is the information provided accurate and reliable?
-9. **Overall Prompt-Response Alignment** - How well do the prompt and response work together?
+3. **Specificity & Detail**: Specify desired format, length, tone, style, and key aspects. Provide all relevant context but avoid unnecessary fluff.
 
-USER'S PROMPT: {question}
+4. **Examples / Formatting Templates**: Show models exactly what output you expect through examples, bullet lists, or explicit output schema.
 
-LLM'S RESPONSE: {response}
+5. **Contextual Relevance**: Include relevant background/context so the model better understands the purpose. Context that's directly tied to the task improves outcomes.
 
-Return results in valid JSON only, no extra commentary. Use this exact format:
+6. **Constraints**: Enforce limitations on length, style, or content - e.g., "use under 150 words," "write as bullet points," or "don't exceed 3 examples."
+
+7. **Prompt Length & Conciseness**: Balance being informative with keeping the prompt concise. Overly verbose prompts can confuse; clarity and brevity often outperform complexity.
+
+8. **Iterative Refinement / Layering**: Start simple; add constraints or refinements. Avoid cramming everything into one long prompt on the first try.
+
+9. **Reasoning Encouragement**: Use techniques like chain-of-thought (CoT) to elicit step-by-step reasoning or improve reliability.
+
+10. **Encouragement & Tone Setting**: Adding motivational or polite language - even stating the importance of accuracy - can enhance LLM performance.
+
+11. **Option to Refuse or Cite**: Instruct the LLM to say "I don't know" or cite sources when unsure, reducing hallucination.
+
+SCORING CRITERIA (Be VERY strict):
+- Score 1: Completely missing this element (most basic prompts should get 1s)
+- Score 2: Barely present or very weak implementation  
+- Score 3: Adequate but basic implementation
+- Score 4: Good implementation with most elements present
+- Score 5: Excellent, exemplary implementation of best practices
+
+EVALUATE HARSHLY - A simple question like "What is AI?" should score 1-2 in most categories.
+
+USER'S PROMPT TO EVALUATE: {question}
+
+Analyze ONLY the prompt quality based on the 11 core metrics above. Score each category:
+
+1. **Role Assignment / Persona** - Does it clearly define who the LLM should be?
+2. **Instruction Clarity & Positioning** - Are instructions explicit and well-positioned?
+3. **Specificity & Detail** - Is the prompt specific about format, length, tone, style?
+4. **Examples / Formatting Templates** - Does it provide examples or templates?
+5. **Contextual Relevance** - Is relevant background context provided?
+6. **Constraints & Boundaries** - Are clear limitations set (length, style, content)?
+7. **Prompt Conciseness** - Is it concise yet informative, avoiding unnecessary complexity?
+8. **Task Clarity** - Is the specific task and expected outcome crystal clear?
+9. **Reasoning Encouragement** - Does it encourage step-by-step thinking or reasoning?
+10. **Professional Tone** - Does it use appropriate motivational or polite language?
+11. **Accuracy Instructions** - Does it instruct to cite sources or admit uncertainty?
+
+EXAMPLES:
+- "What is AI?" -> Most categories score 1 (no role, no format, no constraints, etc.)
+- "You are an AI expert writing for CEOs. Explain AI in exactly 200 words using 3 bullet points. Include business applications and cite sources." -> Much higher scores
+
+Return results in valid JSON only:
 {{
-  "Prompt Clarity & Instructions": {{ "score": 4, "reason": "Instructions are mostly clear but could be more specific.", "improvement": "Add more explicit step-by-step instructions." }},
-  "Role & Context Definition": {{ "score": 3, "reason": "No specific role assigned to the LLM.", "improvement": "Start with 'You are a [specific role]' to set context." }},
-  "Task Specification": {{ "score": 4, "reason": "Task is generally clear but lacks specificity.", "improvement": "Define exactly what type of output is expected." }},
-  "Output Format Guidance": {{ "score": 2, "reason": "No specific output format requested.", "improvement": "Specify desired format (list, paragraph, JSON, etc.)." }},
-  "Constraint & Boundary Setting": {{ "score": 3, "reason": "Some constraints implied but not explicit.", "improvement": "Add explicit constraints like length, style, or scope limits." }},
-  "Response Quality": {{ "score": 4, "reason": "Response addresses the prompt adequately.", "improvement": "Provide more specific examples or details." }},
-  "Response Completeness": {{ "score": 4, "reason": "Most aspects of the prompt are addressed.", "improvement": "Ensure all parts of multi-part questions are answered." }},
-  "Response Accuracy": {{ "score": 4, "reason": "Information appears accurate and consistent.", "improvement": "Include sources or verification when making factual claims." }},
-  "Overall Prompt-Response Alignment": {{ "score": 4, "reason": "Good alignment between prompt intent and response.", "improvement": "Improve prompt specificity for even better response targeting." }}
+  "Role Assignment / Persona": {{ "score": 1, "reason": "No role or persona assigned to the LLM.", "improvement": "Start with 'You are a [specific expert role]' to establish context and expertise." }},
+  "Instruction Clarity & Positioning": {{ "score": 1, "reason": "Vague question with no explicit instructions.", "improvement": "Provide clear, step-by-step instructions about what to include." }},
+  "Specificity & Detail": {{ "score": 1, "reason": "No specification of format, length, tone, or style.", "improvement": "Specify desired format, word count, and style requirements." }},
+  "Examples / Formatting Templates": {{ "score": 1, "reason": "No examples or formatting guidance provided.", "improvement": "Include examples of desired output or specific formatting templates." }},
+  "Contextual Relevance": {{ "score": 1, "reason": "No background context provided for the request.", "improvement": "Explain the purpose and audience for this information." }},
+  "Constraints & Boundaries": {{ "score": 1, "reason": "No constraints on length, style, or content scope.", "improvement": "Set clear boundaries like word limits and content scope." }},
+  "Prompt Conciseness": {{ "score": 2, "reason": "Very brief but lacks necessary detail for quality output.", "improvement": "Balance brevity with sufficient detail for clear guidance." }},
+  "Task Clarity": {{ "score": 1, "reason": "Task is too vague and unspecific.", "improvement": "Define exactly what aspects to cover and in what detail." }},
+  "Reasoning Encouragement": {{ "score": 1, "reason": "No encouragement for step-by-step reasoning or explanation.", "improvement": "Ask for reasoning or explanation of key points." }},
+  "Professional Tone": {{ "score": 1, "reason": "No motivational language or tone setting.", "improvement": "Add polite, professional language that encourages quality response." }},
+  "Accuracy Instructions": {{ "score": 1, "reason": "No instructions about citing sources or admitting uncertainty.", "improvement": "Request citations and allow for 'I don't know' responses when appropriate." }}
 }}
 """
     
     def evaluate_response(self, question: str, response: str) -> Dict[str, Any]:
         """Main evaluation method using OpenAI"""
         try:
-            # Format the prompt with the actual question and response
+            # Format the prompt with the actual question
             formatted_prompt = self.evaluation_prompt.format(
-                question=question,
-                response=response
+                question=question
             )
             
             # Call OpenAI API
@@ -143,9 +166,6 @@ async def evaluate_response(request: EvaluationRequest):
     try:
         if not request.user_question.strip():
             raise HTTPException(status_code=400, detail="User question cannot be empty")
-        
-        if not request.llm_response.strip():
-            raise HTTPException(status_code=400, detail="LLM response cannot be empty")
         
         evaluation = evaluator.evaluate_response(request.user_question, request.llm_response)
         return evaluation

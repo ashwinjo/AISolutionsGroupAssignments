@@ -196,8 +196,8 @@ st.markdown("""
 # Backend API configuration
 BACKEND_URL = "http://localhost:8000"
 
-def call_evaluation_api(user_question: str, llm_response: str) -> Dict[str, Any]:
-    """Call the FastAPI backend to evaluate the response"""
+def call_evaluation_api(user_question: str, llm_response: str = "") -> Dict[str, Any]:
+    """Call the FastAPI backend to evaluate the prompt"""
     try:
         response = requests.post(
             f"{BACKEND_URL}/evaluate",
@@ -317,56 +317,57 @@ def main():
     # Input Section
     st.markdown("""
     <div style="background-color: #f8f9fa; padding: 1.5rem; border-radius: 10px; border-left: 5px solid #1f77b4; margin: 1rem 0;">
-        <h4 style="color: #1f77b4; margin-top: 0; font-weight: 700;">📝 Input Your Data</h4>
+        <h4 style="color: #1f77b4; margin-top: 0; font-weight: 700;">📝 Enter Your Prompt for Evaluation</h4>
     </div>
     """, unsafe_allow_html=True)
     
-    # Create two columns for input
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("**User Questions:**")
-        user_question = st.text_area(
-            label="User Questions",
-            placeholder="Enter your prompt/question here (this will be evaluated for good prompting practices)...\n\nExample of a good prompt:\n'You are an expert data analyst. Please analyze the sales data below and provide:\n1. Key trends (3-5 bullet points)\n2. Recommendations (specific actions)\n3. Format as a business memo'",
-            height=150,
-            label_visibility="collapsed",
-            help="Enter the question/prompt you want to evaluate for good prompting practices"
-        )
-    
-    with col2:
-        st.markdown("**User Answer:**")
-        llm_response = st.text_area(
-            label="User Answer",
-            placeholder="Enter the LLM's response/answer that you want to evaluate...",
-            height=150,
-            label_visibility="collapsed",
-            help="Enter the response/answer from the LLM that you want to evaluate"
-        )
+    # Single large input for user prompt
+    st.markdown("**Your Prompt to Evaluate:**")
+    user_question = st.text_area(
+        label="Your Prompt",
+        placeholder="""Enter your prompt here to evaluate its quality based on best practices...
+
+Example of a GOOD prompt:
+'You are an expert data analyst writing for business executives. 
+
+Please analyze the quarterly sales data and provide:
+1. Top 3 key trends (with specific percentages)
+2. Actionable recommendations for next quarter
+3. Potential risks to watch
+
+Format: Professional business memo, 300-400 words
+Requirements: Use bullet points for recommendations, include data citations
+Tone: Professional but accessible to non-technical audience
+
+If any data is unclear or missing, please state "Data insufficient for analysis" rather than making assumptions.'
+
+Example of a POOR prompt:
+'Tell me about sales data'
+""",
+        height=200,
+        label_visibility="collapsed",
+        help="Enter the prompt you want to evaluate for good prompting practices"
+    )
     
     # Evaluation Button
     col1, col2, col3 = st.columns([1, 1, 1])
     with col2:
-        if st.button("🚀 **Evaluate Question & Answer**", use_container_width=True, type="primary"):
+        if st.button("🚀 **Evaluate My Prompt**", use_container_width=True, type="primary"):
             # Validation
             if not user_question.strip():
-                st.error("❌ Please enter your user question before evaluating.")
-                return
-            
-            if not llm_response.strip():
-                st.error("❌ Please enter the user answer before evaluating.")
+                st.error("❌ Please enter a prompt to evaluate.")
                 return
             
             # Show loading spinner
-            with st.spinner("🔄 Evaluating question quality and answer... Please wait"):
-                evaluation_result = call_evaluation_api(user_question, llm_response)
+            with st.spinner("🔄 Evaluating your prompt quality... Please wait"):
+                # Pass empty string as response since we're only evaluating the prompt
+                evaluation_result = call_evaluation_api(user_question, "")
             
             if evaluation_result:
                 # Store results in session state
                 st.session_state['evaluation_result'] = evaluation_result
                 st.session_state['user_question'] = user_question
-                st.session_state['llm_response'] = llm_response
-                st.success("✅ **Evaluation completed successfully!**")
+                st.success("✅ **Prompt evaluation completed successfully!**")
     
     # Display Results
     if 'evaluation_result' in st.session_state:
